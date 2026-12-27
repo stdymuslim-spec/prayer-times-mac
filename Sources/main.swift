@@ -98,11 +98,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         center.removeAllPendingNotificationRequests()
         enableLaunchAtLoginOnce()
 
-        // Runs at the start of every minute (prayer times are whole minutes): shows any notification that's due
-        // and refreshes the menu bar countdown.
-        let nextMinute = Date(timeIntervalSinceReferenceDate: (Date().timeIntervalSinceReferenceDate / 60).rounded(.up) * 60)
-        let timer = Timer(fire: nextMinute, interval: 60, repeats: true) { [weak self] _ in self?.tick() }
-        timer.tolerance = 1
+        // Runs every 10 seconds: shows any notification that's due and refreshes the menu bar countdown.
+        // (A once-a-minute timer can fire a moment before the minute starts, which left the countdown and
+        // notifications a whole minute behind.)
+        let nextTick = Date(timeIntervalSinceReferenceDate: (Date().timeIntervalSinceReferenceDate / 10).rounded(.up) * 10)
+        let timer = Timer(fire: nextTick, interval: 10, repeats: true) { [weak self] _ in self?.tick() }
+        timer.tolerance = 0.5
         RunLoop.main.add(timer, forMode: .common)
         tick()
 
@@ -172,7 +173,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
             button?.title = " No timetable"
             return
         }
-        let minutes = Int((next.time.timeIntervalSince(now) / 60).rounded(.up))
+        // Whole minutes as on a clock: at 11:58 it is 70 minutes to 13:08, whatever the seconds.
+        let minutes = max(0, Int(((next.time.timeIntervalSince(now) - 1) / 60).rounded(.up)))
         let countdown = minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes)m"
         button?.title = " \(next.name) in \(countdown)"
     }
